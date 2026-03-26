@@ -130,10 +130,10 @@ local function calc_shield_pa(wm, pab)
     pab = data:cur("PA")
   end
   if pab ~= "" then
-    return (
+    return
       pab + wm
       + (data.SF.Nahkampf.Linkhand and 1 or 0)
-      + #data.SF.Nahkampf:getlist("Schildkampf") * 2)
+      + #data.SF.Nahkampf:getlist("Schildkampf") * 2
   end
 end
 
@@ -160,9 +160,16 @@ end}
 nahkampf_render[5]= {true, function(v)
   common.schaden.render(common.schaden.parse(v))
 end}
-for i=8,10 do
+for i = 8, 9 do
   nahkampf_render[i] = {true, common.render_delta}
 end
+nahkampf_render[10]= {true, function(wm_pa, v)
+  local shield_wm_pa = v.shield and v.shield["WM PA"]
+  if type(shield_wm_pa) == "number" then
+    wm_pa = shield_wm_pa
+  end
+  common.render_delta(wm_pa)
+end}
 nahkampf_render[11]= {false, function(v, talent, ebe)
   local atb = data:cur("AT")
   if talent == nil or #talent < 4 or atb == "" or #v < 8 then
@@ -175,7 +182,21 @@ nahkampf_render[12]= {false, function(v, talent, ebe)
   if talent == nil or #talent < 5 or pab == "" or #v < 9 then
     return
   end
-  tex.sprint(-2, atpa_mod(pab - (ebe + 1) // 2, data.PA(talent), v["TP/KK Schwelle"], v["TP/KK Schritt"], v["WM PA"], art(v), talent.Spezialisierungen))
+  local wm_pa = v["WM PA"]
+  local shield_wm = v.shield and v.shield["WM PA"]
+  if type(shield_wm) == "number" then
+    shield_wm = calc_shield_pa(shield_wm, pab)
+    wm_pa = nil
+  else
+    shield_wm = nil
+  end
+  local val = atpa_mod(
+    pab, data.PA(talent), v["TP/KK Schwelle"], v["TP/KK Schritt"], wm_pa,
+    art(v), talent.Spezialisierungen)
+  if shield_wm ~= nil then
+    val = shield_wm + math.max(val - 12, 0) // 3
+  end
+  tex.sprint(-2, val - (ebe + 1) // 2)
 end}
 nahkampf_render[13]= {false, function(v, talent, ebe)
   if #v < 6 then
