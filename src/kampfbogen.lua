@@ -35,25 +35,18 @@ end
 local function atpa_mod(basis, talent, schwelle, schritt, wm, art, spez)
   local val = basis
   local cur_kk = data:cur("KK")
-  if cur_kk == "" or schritt <= 0 then
-    schwelle = nil
-    schritt = nil
-  end
-  if schwelle ~= nil and cur_kk < schwelle then
+  if cur_kk ~= "" and (schritt or 0) > 0 and cur_kk < (schwelle or 0) then
     val = val - (schwelle - cur_kk) // schritt
   end
-  if art ~= nil and spez ~= nil then
-    for _, s in ipairs(spez) do
-      if s == art then
-        val = val + 1
-        break
-      end
+  if art ~= nil and spez ~= nil and table.find(spez, art) ~= nil then
+    val = val + 1
+  end
+  for _, mod in ipairs({talent, wm}) do
+    if type(mod) == "number" then
+      val = val + mod
     end
   end
-  if type(talent) == "number" then
-    val = val + talent
-  end
-  return type(wm) == "number" and val + wm or val
+  return math.max(val, 0)
 end
 
 local function render_text(val)
@@ -62,10 +55,7 @@ end
 
 local function render_num(input)
   if type(input) == "number" then
-    if input < 0 then
-      tex.sprint("−")
-    end
-    tex.sprint(math.abs(input))
+    tex.sprint(-2, input < 0 and "−" or "", math.abs(input))
   else
     tex.sprint(-2, input)
   end
