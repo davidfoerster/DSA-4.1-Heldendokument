@@ -576,6 +576,29 @@ local Ruestungsteil = d.Row:def({name = "Ruestungsteil", description = "Ein Rüs
   {"LBein", Zonenruestung, 0}, {"RBein", Zonenruestung, 0}, {"Z", schema.Boolean, false},
   {"Sterne", Ruestungsverarbeitung, 0})
 
+function Nahkampfwaffe:with_shield(shield, display_name)
+  if getmetatable(shield) ~= Schild then
+    return self:err("Nahkampfwaffe:with_shield() erwartet einen Schild.")
+  end
+  local combined = Nahkampfwaffe({
+    display_name or string.format("%s & %s", self.Name, shield.Name),
+    table.unpack(self, 2)})
+  for _, attrname in ipairs({"INI", "WM AT"}) do
+    local a = self[attrname]
+    local b = shield[attrname]
+    if type(a) == "number" and type(b) == "number" then
+      combined[attrname] = a + b
+    else
+      combined[attrname] = {}
+    end
+  end
+  if combined.Art == "" then
+    combined.Art = self.Name
+  end
+  rawset(combined, "shield", shield)
+  return combined
+end
+
 schema.Waffen = {
   Nahkampf = d:singleton(d.List, {name = "Waffen.Nahkampf", description = "Liste von Nahkampfwaffen."}, {Nahkampfwaffe}) {},
   Fernkampf = d:singleton(d.List, {name = "Waffen.Fernkampf", description = "Liste von Fernkampfwaffen."}, {Fernkampfwaffe}) {},
