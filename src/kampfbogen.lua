@@ -125,6 +125,18 @@ local function kampfwerte(items, render, typ_index, num_values, num_rows)
   end
 end
 
+local function calc_shield_pa(wm, pab)
+  if pab == nil then
+    pab = data:cur("PA")
+  end
+  if pab ~= "" then
+    return (
+      pab + wm
+      + (data.SF.Nahkampf.Linkhand and 1 or 0)
+      + #data.SF.Nahkampf:getlist("Schildkampf") * 2)
+  end
+end
+
 local nahkampf_render = {
   short = {
     ["Anderthalbhänder"] = "Anderthalb",
@@ -282,37 +294,16 @@ local schilde_render = {
   [3]= {true, common.render_delta},
   [4]= {true, common.render_delta},
   [5]= {true, common.render_delta},
-  [6]= {false, function(v, talent, ebe)
-    if #v < 5 then
-      return
-    end
-    if getmetatable(v).name == "Schild" then
-      local wm = v["WM PA"]
-      if type(wm) ~= "number" then return end
-      local val = data:cur("PA")
-      if val == "" then
-        return
-      end
-      if data.SF.Nahkampf.Linkhand then
-        val = val + 1
-      end
-      for i=1,2 do
-        if data.SF.Nahkampf:getlist("Schildkampf")[i] then
-          val = val + 2
-        end
-      end
-      tex.sprint(-2, val + wm)
-    else
-      local val = v["WM PA"]
-      if type(val) ~= "number" then return end
-      if data.SF.Nahkampf:getlist("Parierwaffen")[2] then
-        val = val + 2
-      elseif data.SF.Nahkampf:getlist("Parierwaffen")[1] then
-        val = val - 1
-      else
-        val = val - 4
-      end
-      common.render_delta(val)
+  [6]= {false, function(v)
+    local mt_name = getmetatable(v).name
+    local wm = v["WM PA"]
+    if #v < 5 or type(wm) ~= "number" then
+      -- nothing
+    elseif mt_name == "Schild" then
+      tex.sprint(-2, calc_shield_pa(wm))
+    elseif mt_name == "Parierwaffe" and data.SF.Nahkampf.Linkhand then
+      common.render_delta(
+        wm + #data.SF.Nahkampf:getlist("Parierwaffen") * 3 - 4)
     end
   end},
   [7] = {true, render_num},
