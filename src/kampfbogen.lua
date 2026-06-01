@@ -32,21 +32,13 @@ local function art(zeile)
   end
 end
 
-local function atpa_mod(basis, talent, schwelle, schritt, wm, art, spez)
-  local val = basis
-  local cur_kk = data:cur("KK")
-  if cur_kk ~= "" and (schritt or 0) > 0 and cur_kk < (schwelle or 0) then
-    val = val - (schwelle - cur_kk) // schritt
-  end
-  if art ~= nil and spez ~= nil and table.find(spez, art) ~= nil then
-    val = val + 1
-  end
-  for _, mod in ipairs({talent, wm}) do
+local function atpa_mod(val, ...)
+  for _, mod in ipairs({...}) do
     if type(mod) == "number" then
       val = val + mod
     end
   end
-  return math.max(val, 0)
+  return val
 end
 
 local function render_text(val)
@@ -125,6 +117,19 @@ local function calc_shield_pa(wm, pab)
       + (data.SF.Nahkampf.Linkhand and 1 or 0)
       + #data.SF.Nahkampf:getlist("Schildkampf") * 2
   end
+end
+
+local function anzahl_waffenlose_spezialisierungen(talent, styles)
+  local count = 0
+  for _, style in ipairs(data.SF.Waffenlos:getlist("Kampfstil")) do
+    if
+      style.VerbessertesTalent == talent and
+      (styles == nil or table.find(styles, style.Name) ~= nil)
+    then
+      count = count + 1
+    end
+  end
+  return math.min(count, 2)
 end
 
 local nahkampf_render = {
@@ -255,31 +260,24 @@ local waffenlos_render = {
     if talent == nil or #talent < 4 or atb == "" or #v < 3 then
       return
     end
-    local added = 0
-    for _, t in ipairs(data.SF.Waffenlos:getlist("Kampfstil")) do
-      if v.Name == t.VerbessertesTalent then
-        added = added + 1
-      end
-    end
-    atb = atb + math.min(added, 2)
-    tex.sprint(-2, atpa_mod(atb - ebe // 2, talent.AT, v["TP/KK Schwelle"], v["TP/KK Schritt"], 0))
+    atb = atb
+      + anzahl_waffenlose_spezialisierungen(v.Name)
+      + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+    tex.sprint(-2, math.max(atpa_mod(atb - ebe // 2, talent.AT), 0))
   end},
   [6]= {false, function(v, talent, ebe)
     local pab = data:cur("PA")
     if talent == nil or #talent < 4 or pab == "" or #v < 3 then
       return
     end
-    local added = 0
-    for _, t in ipairs(data.SF.Waffenlos:getlist("Kampfstil")) do
-      if v.Name == t.VerbessertesTalent then
-        added = added + 1
-      end
-    end
-    pab = pab + math.min(added, 2)
-    tex.sprint(-2, atpa_mod(pab - (ebe + 1) // 2, data.PA(talent), v["TP/KK Schwelle"], v["TP/KK Schritt"], 0))
+    pab = pab
+      + anzahl_waffenlose_spezialisierungen(v.Name)
+      + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+    tex.sprint(-2, math.max(atpa_mod(pab - (ebe + 1) // 2, data.PA(talent)), 0))
   end},
   [7]= {false, function(v, talent, ebe)
-    tp = common.schaden.mod({dice=1, die=6, num=0}, v["TP/KK Schwelle"], v["TP/KK Schritt"])
+    tp = common.schaden.mod(
+      {dice=1, die=6, num=0}, v["TP/KK Schwelle"], v["TP/KK Schritt"])
     if tp ~= nil then
       common.schaden.render(tp)
     end
