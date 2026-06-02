@@ -132,6 +132,14 @@ local function anzahl_waffenlose_spezialisierungen(talent, styles)
   return math.min(count, 2)
 end
 
+local function anzahl_nahkampf_spezialierungen(v, talent)
+  local count = table.count(talent.Spezialisierungen, art(v))
+  if v.Kampfstile ~= nil and #v.Kampfstile > 0 then
+    count = count + anzahl_waffenlose_spezialisierungen(talent.Name, v.Kampfstile)
+  end
+  return math.min(count, 2)
+end
+
 local nahkampf_render = {
   short = {
     ["Anderthalbhänder"] = "Anderthalb",
@@ -170,28 +178,30 @@ nahkampf_render[11]= {false, function(v, talent, ebe)
   if talent == nil or #talent < 4 or atb == "" or #v < 8 then
     return
   end
-  tex.sprint(-2, atpa_mod(atb - ebe // 2, talent.AT, v["TP/KK Schwelle"], v["TP/KK Schritt"], v["WM AT"], art(v), talent.Spezialisierungen))
+  atb = atb
+    + anzahl_nahkampf_spezialierungen(v, talent)
+    + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+  tex.sprint(-2, math.max(atpa_mod(atb - ebe // 2, talent.AT, v["WM AT"]), 0))
 end}
 nahkampf_render[12]= {false, function(v, talent, ebe)
   local pab = data:cur("PA")
   if talent == nil or #talent < 5 or pab == "" or #v < 9 then
     return
   end
-  local wm_pa = v["WM PA"]
+  local wm_pa = nil
   local shield_wm = v.shield and v.shield["WM PA"]
-  if type(shield_wm) == "number" then
-    shield_wm = calc_shield_pa(shield_wm, pab)
-    wm_pa = nil
-  else
+  if type(shield_wm) ~= "number" then
+    wm_pa = v["WM PA"]
     shield_wm = nil
   end
-  local val = atpa_mod(
-    pab, data.PA(talent), v["TP/KK Schwelle"], v["TP/KK Schritt"], wm_pa,
-    art(v), talent.Spezialisierungen)
+  local val =
+    atpa_mod(pab, data.PA(talent), wm_pa)
+    + anzahl_nahkampf_spezialierungen(v, talent)
+    + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
   if shield_wm ~= nil then
-    val = shield_wm + math.max(val - 12, 0) // 3
+    val = calc_shield_pa(shield_wm, pab) + math.max(val - 12, 0) // 3
   end
-  tex.sprint(-2, val - (ebe + 1) // 2)
+  tex.sprint(-2, math.max(val - (ebe + 1) // 2, 0))
 end}
 nahkampf_render[13]= {false, function(v, talent, ebe)
   if #v < 6 then
