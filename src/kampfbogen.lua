@@ -38,7 +38,7 @@ local function atpa_mod(basis, talent, schwelle, schritt, wm, art, spez)
   if cur_kk == "" or schritt <= 0 then
     schwelle = nil
     schritt = nil
-  end
+    end
   if schwelle ~= nil and cur_kk < schwelle then
     val = val - (schwelle - cur_kk) // schritt
   end
@@ -163,13 +163,14 @@ nahkampf_render[12]= {false, function(v, talent, ebe)
     return
   end
   if getmetatable(talent).name == "NahAT" then
-    tex.sprint(-2, "—")
+    tex.sprint([[\faBahai]])
     return
   end
   local pab = data:cur("PA")
   if #talent < 5 or pab == "" or #v < 9 then
     return
   end
+  -- TODO: calculate PA with attack-only weapon plus shield
   tex.sprint(-2, atpa_mod(pab - (ebe + 1) // 2, data.PA(talent), v["TP/KK Schwelle"], v["TP/KK Schritt"], v["WM PA"], art(v), talent.Spezialisierungen))
 end}
 nahkampf_render[13]= {false, function(v, talent, ebe)
@@ -294,7 +295,7 @@ local schilde_render = {
       return
     end
     if getmetatable(v).name == "Schild" then
-      local wm = v["WM PA"]
+    local wm = v["WM PA"]
       if type(wm) ~= "number" then return end
       local val = data:cur("PA")
       if val == "" then
