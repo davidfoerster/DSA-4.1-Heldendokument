@@ -358,33 +358,20 @@ function kampfbogen.ausweichen()
     return
   end
   local be = data:cur("BE")
-  if be ~= "" then
-    val = val - be
+  if be == "" then
+    be = 0
   end
-  for i=1,3 do
-    if data.SF.Nahkampf:getlist("Ausweichen")[i] then
-      val = val + 3
-    end
-  end
-  local flink = data.Vorteile.Flink or 0
-  val = val + flink
+  val = val + table.count(data.SF.Nahkampf:getlist("Ausweichen"), true) * 3
   if data.Nachteile.Behaebig then
     val = val - 1
+  elseif data.Vorteile.Flink and be < 5 then
+    val = val + 1
   end
-  for i,v in ipairs(data.Talente.Koerper) do
-    if #v >= 6 then
-      found, _ = string.find(v.Name, "^Akrobatik")
-      if found ~= nil and v.TaW ~= nil then
-        local x = v.TaW - 11
-        while x > 0 do
-          val = val + 1
-          x = x - 3
-        end
-        break
-      end
-    end
+  local akrobatik = table.find(data.Talente.Koerper, "Akrobatik", "Name")
+  if akrobatik ~= nil and #akrobatik >= 6 and akrobatik.TaW ~= "" then
+    val = val + math.max((akrobatik.TaW - 9) // 3, 0)
   end
-  tex.sprint(-2, val)
+  tex.sprint(-2, val - be)
 end
 
 function kampfbogen.trefferzonen()
