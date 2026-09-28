@@ -43,7 +43,7 @@ sub_opterrmsg(){
 }
 
 sub_pdf(){
-	local BASE_NAME=heldendokument SOURCE_DATE_EPOCH src srcdir jobname
+	local BASE_NAME=heldendokument SOURCE_DATE_EPOCH src jobname lualatex
 	local -a latexmk_options=()
 	while :; do
 		case "${1-}" in
@@ -64,24 +64,23 @@ sub_pdf(){
 	if [ -z "$src" ]; then
 		sub_opterrmsg 'Pfad zur Heldendatei muss als Eingabe angegeben werden!'
 	fi
-	if [ "$#" -gt 1 ]; then
-		exec >&2
-		echo -n 'Zu viele Kommandozeilenargumente:'
-		shift
-		printf ' "%s"' "$@"
-		echo
-		sub_opterrmsg
+	shift
+	if [[ "$#" -gt 1 ]]; then
+		shift 1
+		printf -v src ' "%s"' "$@"
+		sub_opterrmsg 'Zu viele Kommandozeilenargumente:%s' "$src"
 	fi
+	[[ "$#" -eq 0 ]] || latexmk_options+=(-g)
 	jobname="${src##*/}"
 	jobname="${jobname%.lua}"
 	SOURCE_DATE_EPOCH="$(date -r "$src" '+%s')"
 	[[ "$src" == /* ]] || src="$PWD/$src"
-	srcdir="${src%/*}"
+	printf -v lualatex ' %q' "$src" "$@"
 	cd -- "$SOURCES/src"
 	export SOURCE_DATE_EPOCH
 	exec latexmk \
-		-lualatex="lualatex %O %S '${src//\'/\'\\\'\'}'" -jobname="$jobname" \
-		-output-directory="$srcdir" -aux-directory="${TMPDIR:-/tmp}/latexmk" \
+		-lualatex="lualatex %O %S$lualatex" -jobname="$jobname" \
+		-output-directory="${src%/*}" -aux-directory="${TMPDIR:-/tmp}/latexmk" \
 		-interaction=batchmode -halt-on-error -shell-escape \
 		${latexmk_options[@]:+"${latexmk_options[@]}"} \
 		-cd "$SOURCES/src/$BASE_NAME.tex"

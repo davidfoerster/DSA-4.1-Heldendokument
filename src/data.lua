@@ -12,9 +12,9 @@ end
 if not n then
   tex.error(string.format(
     "Keine .tex-Datei in der Argumentenliste: {%s}", table.concat(arg, ", ")))
-elseif n < #arg then
+elseif n + 1 < #arg then
   tex.error(string.format(
-    "Zu viele Argumente: '%s'", table.concat(arg, "' '", n + 1)))
+    "Zu viele Argumente: '%s'", table.concat(arg, "' '", n + 2)))
 end
 
 local filename = arg[n]
