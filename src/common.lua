@@ -336,12 +336,54 @@ local pages_source = {
 }
 
 function common.pages()
-  for i,p in ipairs(data.Layout.value) do
+  local pages = data.Layout.value
+  local pages_def = get_extra_args()[1]
+
+  -- build custom page list if specified
+  if pages_def ~= nil and pages_def ~= "" then
+    local name2idx = {}
+    for i, p in ipairs(pages) do
+      name2idx[getmetatable(p).name] = i
+    end
+    pages = {}
+    for name in pages_def:gmatch("%w+") do
+      local i = name2idx[name]
+      if i == nil then
+        tex.error("unknown layout page type: " .. name)
+      end
+      table.insert(pages, i)
+    end
+  end
+
+  for i, p in ipairs(pages) do
+    if type(p) == "number" then
+      i = p
+      p = data.Layout[i]
+    end
     local pKind = getmetatable(p).name
     tex.print(
       string.format([[\directlua{common.current_page = data.Layout[%s]}]], i),
       string.format([[\input{%s}]], pages_source[pKind]))
   end
+end
+
+function get_extra_args(args)
+  if args == nil then args = arg end
+  local n = 0
+  local extra_args = {}
+  for _, arg in ipairs(args) do
+    if arg:find("^%-") ~= fail then
+      -- ignore
+    elseif arg:find("\\", 1, true) ~= fail then
+      return nil
+    else
+      n = n + 1
+      if n > 2 then
+        table.insert(extra_args, arg)
+      end
+    end
+  end
+  return extra_args
 end
 
 function common.render_delta(input)
