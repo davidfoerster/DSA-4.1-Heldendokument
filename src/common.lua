@@ -490,14 +490,24 @@ function common.schaden.render(tp)
   end
 end
 
+function common.schaden.tp_kk(schwelle, schritt, cur_kk)
+  if schwelle ~= nil and schritt ~= nil and schritt > 0 then
+    if cur_kk == nil then
+      cur_kk = data:cur("KK")
+    end
+    if cur_kk ~= "" then
+      return common.div_trunc(cur_kk - schwelle, schritt)
+    end
+  end
+  return 0
+end
+
 function common.schaden.mod(tp, schwelle, schritt)
   local cur_kk = data:cur("KK")
   if cur_kk == "" then
     return nil
   end
-  if schwelle ~= nil and schritt ~= nil and schritt > 0 then
-    tp.num = tp.num + common.div_trunc(cur_kk - schwelle, schritt)
-  end
+  tp.num = tp.num + common.schaden.tp_kk(schwelle, schritt, cur_kk)
   return tp
 end
 

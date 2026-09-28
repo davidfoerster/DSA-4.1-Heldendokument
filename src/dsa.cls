@@ -62,6 +62,7 @@
 \usepackage{shadowtext}
 \usepackage{environ}
 \usepackage{multicol}
+\usepackage{ragged2e}
 
 % tabulars
 

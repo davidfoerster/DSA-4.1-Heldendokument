@@ -30,6 +30,7 @@
 %
 \begin{dsaSheetBox}[.375\textwidth-\fboxsep]
     \begin{tabular}{p{\dimexpr\textwidth-2\tabcolsep}}
+        \renewcommand{\multirowsetup}{\RaggedRight}
         \directlua{common.multiline_content({
             name="Aussehen", rows=10,
             baselinestretch=1.35, preamble="Aussehen",

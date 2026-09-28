@@ -41,3 +41,28 @@ function table:find(x, key)
   end
   return nil
 end
+
+
+function table:count(x, key)
+  local count = 0
+  if key == nil then
+    for i, v in ipairs(self) do
+      if v == x then
+        count = count + 1
+      end
+    end
+  elseif type(key) == "function" then
+    for i, v in ipairs(self) do
+      if key(v) == x then
+        count = count + 1
+      end
+    end
+  else
+    for i, v in ipairs(self) do
+      if v[key] == x then
+        count = count + 1
+      end
+    end
+  end
+  return count
+end

@@ -556,7 +556,8 @@ local Nahkampfwaffe = d.Row:def({name = "Nahkampfwaffe", description = "Eine Nah
   {"Name", String}, {"Talent", String}, {"DK", Distanzklasse, ""},
   {"TP", Schaden, ""}, {"TP/KK Schwelle", OptNum, {}}, {"TP/KK Schritt", OptNum, {}},
   {"INI", OptNum, {}}, {"WM AT", OptNum, {}}, {"WM PA", OptNum, {}},
-  {"BF1", OptNum, {}}, {"BF2", OptNum, {}}, {"Art", String, ""})
+  {"BF1", OptNum, {}}, {"BF2", OptNum, {}}, {"Art", String, ""},
+  {"Kampfstile", Multivalue, {}})
 local Fernkampfwaffe = d.Row:def({name = "Fernkampfwaffe", description = "Eine Fernkampfwaffe."},
   {"Name", String, ""}, {"Talent", String, ""}, {"TP", Schaden, ""},
   {"Entfernung1", OptNum, {}}, {"Entfernung2", OptNum, {}}, {"Entfernung3", OptNum, {}}, {"Entfernung4", OptNum, {}}, {"Entfernung5", OptNum, {}},
@@ -575,6 +576,29 @@ local Ruestungsteil = d.Row:def({name = "Ruestungsteil", description = "Ein Rüs
   {"Bauch", Zonenruestung, 0}, {"LArm", Zonenruestung, 0}, {"RArm", Zonenruestung, 0},
   {"LBein", Zonenruestung, 0}, {"RBein", Zonenruestung, 0}, {"Z", schema.Boolean, false},
   {"Sterne", Ruestungsverarbeitung, 0})
+
+function Nahkampfwaffe:with_shield(shield, display_name)
+  if getmetatable(shield) ~= Schild then
+    return self:err("Nahkampfwaffe:with_shield() erwartet einen Schild.")
+  end
+  local combined = Nahkampfwaffe({
+    display_name or string.format("%s & %s", self.Name, shield.Name),
+    table.unpack(self, 2)})
+  for _, attrname in ipairs({"INI", "WM AT"}) do
+    local a = self[attrname]
+    local b = shield[attrname]
+    if type(a) == "number" and type(b) == "number" then
+      combined[attrname] = a + b
+    else
+      combined[attrname] = {}
+    end
+  end
+  if combined.Art == "" then
+    combined.Art = self.Name
+  end
+  rawset(combined, "shield", shield)
+  return combined
+end
 
 schema.Waffen = {
   Nahkampf = d:singleton(d.List, {name = "Waffen.Nahkampf", description = "Liste von Nahkampfwaffen."}, {Nahkampfwaffe}) {},
