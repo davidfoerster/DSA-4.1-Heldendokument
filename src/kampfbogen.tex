@@ -94,13 +94,13 @@
 
 \begin{minipage}{12.6cm}
 	\begin{dsaSheetBox}[\textwidth]
-        \begin{NiceTabular}{p{4.85cm}|x{0.6cm}@{/}x{0.6cm}|x{1cm}|x{1cm}|x{1cm}|x{2.5cm}}
+        \begin{NiceTabular}{p{48.5mm}|x{6mm}@{/}x{6mm}|x{10mm}|x{6mm}@{/}x{6mm}|x{6mm}@{/}x{6mm}|x{18.5mm}}
         \CodeBefore\rowcolors{2}{white}{gray!30}\Body
             \dsaTHeading{Waffenloser Kampf} &
             \multicolumn{2}{c|}{\dsaTHeading{TP/KK}} &
             \dsaTHeading{INI} &
-            \dsaTHeading{AT} &
-            \dsaTHeading{PA} &
+            \multicolumn{2}{c|}{\dsaTHeading{AT/\scriptsize{eBE}}} &
+            \multicolumn{2}{c|}{\dsaTHeading{PA/\scriptsize{eBE}}} &
             \dsaTHeading{TP(A)\;\AusdauerschadenSymbol} \\ \Xhline{2\arrayrulewidth}
             \directlua{
                 kampfbogen.waffenlos()

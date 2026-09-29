@@ -271,28 +271,33 @@ function kampfbogen.fernkampf()
   kampfwerte(data.Waffen.Fernkampf, fernkampf_render, 2, 17, common.current_page.Fernkampf.Waffen)
 end
 
+local function waffenlos_render_atpa(mode, v, talent, ebe)
+  local base = data:cur(mode)
+  if talent == nil or #talent < 4 or base == "" or #v < 3 then
+    return
+  end
+  local wm
+  if mode == "AT" then
+    wm = talent.AT
+  elseif mode == "PA" then
+    wm = data.PA(talent)
+    ebe = ebe + 1
+  else
+    tex.error("Unsupported mode: ", mode)
+  end
+  local value = base
+    + anzahl_waffenlose_spezialisierungen(v.Name)
+    + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+    - ebe // 2
+  tex.sprint(-2, math.max(atpa_mod(value, wm), 0))
+end
+
 local waffenlos_render = {
-  [5]= {false, function(v, talent, ebe)
-    local atb = data:cur("AT")
-    if talent == nil or #talent < 4 or atb == "" or #v < 3 then
-      return
-    end
-    atb = atb
-      + anzahl_waffenlose_spezialisierungen(v.Name)
-      + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
-    tex.sprint(-2, math.max(atpa_mod(atb - ebe // 2, talent.AT), 0))
-  end},
-  [6]= {false, function(v, talent, ebe)
-    local pab = data:cur("PA")
-    if talent == nil or #talent < 4 or pab == "" or #v < 3 then
-      return
-    end
-    pab = pab
-      + anzahl_waffenlose_spezialisierungen(v.Name)
-      + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
-    tex.sprint(-2, math.max(atpa_mod(pab - (ebe + 1) // 2, data.PA(talent)), 0))
-  end},
-  [7]= {false, function(v, talent, ebe)
+  [5]= {false, function(v, talent, ebe) waffenlos_render_atpa("AT", v, talent, 0) end},
+  [6]= {false, function(v, talent, ebe) waffenlos_render_atpa("AT", v, talent, ebe) end},
+  [7]= {false, function(v, talent, ebe) waffenlos_render_atpa("PA", v, talent, 0) end},
+  [8]= {false, function(v, talent, ebe) waffenlos_render_atpa("PA", v, talent, ebe) end},
+  [9]= {false, function(v, talent, ebe)
     tp = common.schaden.mod(
       {dice=1, die=6, num=0}, v["TP/KK Schwelle"], v["TP/KK Schritt"])
     if tp ~= nil then
@@ -310,7 +315,7 @@ function kampfbogen.waffenlos()
   }) {
     {"Raufen", 10, 3, 0},
     {"Ringen", 10, 3, 0}
-  }, waffenlos_render, 1, 7, 2)
+  }, waffenlos_render, 1, 9, 2)
 end
 
 local schilde_render = {
