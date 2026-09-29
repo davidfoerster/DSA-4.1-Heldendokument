@@ -152,6 +152,69 @@ local nahkampf_render = {
   },
 }
 
+local function nahkampf_render_atpa(mode, v, talent, ebe)
+  if talent == nil then
+    return
+  end
+
+  if mode == "PA" and getmetatable(talent).name == "NahAT" then
+    tex.sprint([[\faBahai]])
+    return
+  end
+
+  local base = data:cur(mode)
+  if #talent < 4 or base == "" or #v < 8 then
+    return
+  end
+
+  local ebe_alt = v.eBE
+  if type(ebe_alt) ~= "number" then
+    ebe_alt = ebe
+  end
+
+  local atpa, wm, shield_wm
+  if mode == "AT" then
+    atpa = talent.AT
+    wm = v["WM AT"]
+    shield_wm = nil
+  elseif mode == "PA" then
+    atpa = data.PA(talent)
+    ebe = ebe + 1
+    ebe_alt = ebe_alt + 1
+    shield_wm = v.shield and v.shield["WM PA"]
+    if type(shield_wm) == "number" then
+      wm = nil
+    else
+      wm = v["WM PA"]
+      shield_wm = nil
+    end
+  else
+    tex.error("Unsupported mode: ", mode)
+  end
+
+  local value =
+    atpa_mod(base, atpa, wm)
+    + anzahl_nahkampf_spezialierungen(v, talent)
+    + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+  local value_alt = value - ebe_alt // 2
+  value = value - ebe // 2
+
+  if shield_wm ~= nil then
+    local pa = calc_shield_pa(shield_wm, base)
+    value = pa + math.max(value - 12, 0) // 3
+    value_alt = pa + math.max(value_alt - 12, 0) // 3
+  end
+
+  value = math.max(value, 0)
+  value_alt = math.max(value_alt, 0)
+  tex.sprint(-2, value_alt)
+  if value ~= value_alt then
+    tex.sprint([[\makebox[0pt][l]{\textsuperscript{\textdagger}}]])
+    common.current_page.Nahkampf.SF_extra =
+      schema.TexString([[\textsuperscript{\textdagger}gesenkt durch eBE]])
+  end
+end
+
 nahkampf_render[2]= {true, function(v)
   tex.sprint(-2, nahkampf_render.short[v] or v)
 end}
@@ -173,43 +236,8 @@ nahkampf_render[10]= {true, function(wm_pa, v)
   end
   common.render_delta(wm_pa)
 end}
-nahkampf_render[11]= {false, function(v, talent, ebe)
-  local atb = data:cur("AT")
-  if talent == nil or #talent < 4 or atb == "" or #v < 8 then
-    return
-  end
-  atb = atb
-    + anzahl_nahkampf_spezialierungen(v, talent)
-    + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
-  tex.sprint(-2, math.max(atpa_mod(atb - ebe // 2, talent.AT, v["WM AT"]), 0))
-end}
-nahkampf_render[12]= {false, function(v, talent, ebe)
-  if talent == nil then
-    return
-  end
-  if getmetatable(talent).name == "NahAT" then
-    tex.sprint([[\faBahai]])
-    return
-  end
-  local pab = data:cur("PA")
-  if #talent < 5 or pab == "" or #v < 9 then
-    return
-  end
-  local wm_pa = nil
-  local shield_wm = v.shield and v.shield["WM PA"]
-  if type(shield_wm) ~= "number" then
-    wm_pa = v["WM PA"]
-    shield_wm = nil
-  end
-  local val =
-    atpa_mod(pab, data.PA(talent), wm_pa)
-    + anzahl_nahkampf_spezialierungen(v, talent)
-    + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
-  if shield_wm ~= nil then
-    val = calc_shield_pa(shield_wm, pab) + math.max(val - 12, 0) // 3
-  end
-  tex.sprint(-2, math.max(val - (ebe + 1) // 2, 0))
-end}
+nahkampf_render[11]= {false, function(v, talent, ebe) nahkampf_render_atpa("AT", v, talent, ebe) end}
+nahkampf_render[12]= {false, function(v, talent, ebe) nahkampf_render_atpa("PA", v, talent, ebe) end}
 nahkampf_render[13]= {false, function(v, talent, ebe)
   if #v < 6 then
     return

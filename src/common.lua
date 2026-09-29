@@ -185,7 +185,7 @@ function common.multiline_content(spec, ...)
   local first = true
   local seen_empty = false
   for _, values in ipairs {...} do
-    if type(values) == "table" then
+    if type(values) == "table" and values.sprint == nil then
       for i,container in ipairs(values.value) do
         local v = container:get()
         local is_table = type(v) == "table"
@@ -212,7 +212,14 @@ function common.multiline_content(spec, ...)
         end
       end
     elseif values ~= nil then
-      tex.sprint(-2, first and "" or delimiter, values)
+      if not first then
+        tex.sprint(-2, delimiter)
+      end
+      if values.sprint then
+        values:sprint()
+      else
+        tex.sprint(-2, values)
+      end
       first = (values == "")
     end
   end
@@ -315,8 +322,8 @@ function value_line.render(self, items, hspace, v_len, value_fmts)
       value = fmt(value)
     end
 
-    tex.sprint(-2, label)
-    tex.sprint(":} &")
+    tex.sprint(-2, label, ":")
+    tex.sprint("} & ")
     tex.sprint(-2, value)
   end
   tex.print([[\end{tabular}\egroup]])
@@ -362,7 +369,7 @@ function common.pages()
     end
     local pKind = getmetatable(p).name
     tex.print(
-      string.format([[\directlua{common.current_page = data.Layout[%s]}]], i),
+      string.format([[\directlua{common.current_page = data.Layout[%d]}]], i),
       string.format([[\input{%s}]], pages_source[pKind]))
   end
 end

@@ -1425,6 +1425,12 @@ function d:gendocs()
   io.write("</section>")
 end
 
+d.schema.TexString = d.Primitive:def({name = "TexString"}, "string")
+
+function d.schema.TexString:sprint()
+  tex.sprint(self:get())
+end
+
 setmetatable(d, {
   __call = function(self, docgen)
     self.schema.Boolean = self.Primitive:def({name = "Boolean"}, "boolean")

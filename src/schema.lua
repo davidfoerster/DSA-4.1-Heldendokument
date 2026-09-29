@@ -557,7 +557,7 @@ local Nahkampfwaffe = d.Row:def({name = "Nahkampfwaffe", description = "Eine Nah
   {"TP", Schaden, ""}, {"TP/KK Schwelle", OptNum, {}}, {"TP/KK Schritt", OptNum, {}},
   {"INI", OptNum, {}}, {"WM AT", OptNum, {}}, {"WM PA", OptNum, {}},
   {"BF1", OptNum, {}}, {"BF2", OptNum, {}}, {"Art", String, ""},
-  {"Kampfstile", Multivalue, {}})
+  {"eBE", OptNum, {}}, {"Kampfstile", Multivalue, {}})
 local Fernkampfwaffe = d.Row:def({name = "Fernkampfwaffe", description = "Eine Fernkampfwaffe."},
   {"Name", String, ""}, {"Talent", String, ""}, {"TP", Schaden, ""},
   {"Entfernung1", OptNum, {}}, {"Entfernung2", OptNum, {}}, {"Entfernung3", OptNum, {}}, {"Entfernung4", OptNum, {}}, {"Entfernung5", OptNum, {}},
