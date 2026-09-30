@@ -32,28 +32,13 @@ local function art(zeile)
   end
 end
 
-local function atpa_mod(basis, talent, schwelle, schritt, wm, art, spez)
-  local val = basis
-  local cur_kk = data:cur("KK")
-  if cur_kk == "" or schritt <= 0 then
-    schwelle = nil
-    schritt = nil
+local function atpa_mod(val, ...)
+  for _, mod in ipairs({...}) do
+    if type(mod) == "number" then
+      val = val + mod
   end
-  if schwelle ~= nil and cur_kk < schwelle then
-    val = val - (schwelle - cur_kk) // schritt
   end
-  if art ~= nil and spez ~= nil then
-    for _, s in ipairs(spez) do
-      if s == art then
-        val = val + 1
-        break
-      end
-    end
-  end
-  if type(talent) == "number" then
-    val = val + talent
-  end
-  return type(wm) == "number" and val + wm or val
+  return val
 end
 
 local function render_text(val)
@@ -62,10 +47,7 @@ end
 
 local function render_num(input)
   if type(input) == "number" then
-    if input < 0 then
-      tex.sprint("−")
-    end
-    tex.sprint(math.abs(input))
+    tex.sprint(-2, input < 0 and "−" or "", math.abs(input))
   else
     tex.sprint(-2, input)
   end
@@ -125,6 +107,39 @@ local function kampfwerte(items, render, typ_index, num_values, num_rows)
   end
 end
 
+local function calc_shield_pa(wm, pab)
+  if pab == nil then
+    pab = data:cur("PA")
+  end
+  if pab ~= "" then
+    return
+      pab + wm
+      + (data.SF.Nahkampf.Linkhand and 1 or 0)
+      + #data.SF.Nahkampf:getlist("Schildkampf") * 2
+  end
+end
+
+local function anzahl_waffenlose_spezialisierungen(talent, styles)
+  local count = 0
+  for _, style in ipairs(data.SF.Waffenlos:getlist("Kampfstil")) do
+    if
+      style.VerbessertesTalent == talent and
+      (styles == nil or table.find(styles, style.Name) ~= nil)
+    then
+      count = count + 1
+    end
+  end
+  return math.min(count, 2)
+end
+
+local function anzahl_nahkampf_spezialierungen(v, talent)
+  local count = table.count(talent.Spezialisierungen, art(v))
+  if v.Kampfstile ~= nil and #v.Kampfstile > 0 then
+    count = count + anzahl_waffenlose_spezialisierungen(talent.Name, v.Kampfstile)
+  end
+  return math.min(count, 2)
+end
+
 local nahkampf_render = {
   short = {
     ["Anderthalbhänder"] = "Anderthalb",
@@ -148,22 +163,52 @@ end}
 nahkampf_render[5]= {true, function(v)
   common.schaden.render(common.schaden.parse(v))
 end}
-for i=8,10 do
+for i = 8, 9 do
   nahkampf_render[i] = {true, common.render_delta}
 end
+nahkampf_render[10]= {true, function(wm_pa, v)
+  local shield_wm_pa = v.shield and v.shield["WM PA"]
+  if type(shield_wm_pa) == "number" then
+    wm_pa = shield_wm_pa
+  end
+  common.render_delta(wm_pa)
+end}
 nahkampf_render[11]= {false, function(v, talent, ebe)
   local atb = data:cur("AT")
   if talent == nil or #talent < 4 or atb == "" or #v < 8 then
     return
   end
-  tex.sprint(-2, atpa_mod(atb - ebe // 2, talent.AT, v["TP/KK Schwelle"], v["TP/KK Schritt"], v["WM AT"], art(v), talent.Spezialisierungen))
+  atb = atb
+    + anzahl_nahkampf_spezialierungen(v, talent)
+    + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+  tex.sprint(-2, math.max(atpa_mod(atb - ebe // 2, talent.AT, v["WM AT"]), 0))
 end}
 nahkampf_render[12]= {false, function(v, talent, ebe)
-  local pab = data:cur("PA")
-  if talent == nil or #talent < 5 or pab == "" or #v < 9 then
+  if talent == nil then
     return
   end
-  tex.sprint(-2, atpa_mod(pab - (ebe + 1) // 2, data.PA(talent), v["TP/KK Schwelle"], v["TP/KK Schritt"], v["WM PA"], art(v), talent.Spezialisierungen))
+  if getmetatable(talent).name == "NahAT" then
+    tex.sprint([[\faBahai]])
+    return
+  end
+  local pab = data:cur("PA")
+  if #talent < 5 or pab == "" or #v < 9 then
+    return
+  end
+  local wm_pa = nil
+  local shield_wm = v.shield and v.shield["WM PA"]
+  if type(shield_wm) ~= "number" then
+    wm_pa = v["WM PA"]
+    shield_wm = nil
+  end
+  local val =
+    atpa_mod(pab, data.PA(talent), wm_pa)
+    + anzahl_nahkampf_spezialierungen(v, talent)
+    + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+  if shield_wm ~= nil then
+    val = calc_shield_pa(shield_wm, pab) + math.max(val - 12, 0) // 3
+  end
+  tex.sprint(-2, math.max(val - (ebe + 1) // 2, 0))
 end}
 nahkampf_render[13]= {false, function(v, talent, ebe)
   if #v < 6 then
@@ -232,31 +277,24 @@ local waffenlos_render = {
     if talent == nil or #talent < 4 or atb == "" or #v < 3 then
       return
     end
-    local added = 0
-    for _, t in ipairs(data.SF.Waffenlos:getlist("Kampfstil")) do
-      if v.Name == t.VerbessertesTalent then
-        added = added + 1
-      end
-    end
-    atb = atb + math.min(added, 2)
-    tex.sprint(-2, atpa_mod(atb - ebe // 2, talent.AT, v["TP/KK Schwelle"], v["TP/KK Schritt"], 0))
+    atb = atb
+      + anzahl_waffenlose_spezialisierungen(v.Name)
+      + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+    tex.sprint(-2, math.max(atpa_mod(atb - ebe // 2, talent.AT), 0))
   end},
   [6]= {false, function(v, talent, ebe)
     local pab = data:cur("PA")
     if talent == nil or #talent < 4 or pab == "" or #v < 3 then
       return
     end
-    local added = 0
-    for _, t in ipairs(data.SF.Waffenlos:getlist("Kampfstil")) do
-      if v.Name == t.VerbessertesTalent then
-        added = added + 1
-      end
-    end
-    pab = pab + math.min(added, 2)
-    tex.sprint(-2, atpa_mod(pab - (ebe + 1) // 2, data.PA(talent), v["TP/KK Schwelle"], v["TP/KK Schritt"], 0))
+    pab = pab
+      + anzahl_waffenlose_spezialisierungen(v.Name)
+      + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
+    tex.sprint(-2, math.max(atpa_mod(pab - (ebe + 1) // 2, data.PA(talent)), 0))
   end},
   [7]= {false, function(v, talent, ebe)
-    tp = common.schaden.mod({dice=1, die=6, num=0}, v["TP/KK Schwelle"], v["TP/KK Schritt"])
+    tp = common.schaden.mod(
+      {dice=1, die=6, num=0}, v["TP/KK Schwelle"], v["TP/KK Schritt"])
     if tp ~= nil then
       common.schaden.render(tp)
     end
@@ -282,37 +320,16 @@ local schilde_render = {
   [3]= {true, common.render_delta},
   [4]= {true, common.render_delta},
   [5]= {true, common.render_delta},
-  [6]= {false, function(v, talent, ebe)
-    if #v < 5 then
-      return
-    end
-    if getmetatable(v).name == "Schild" then
+  [6]= {false, function(v)
+    local mt_name = getmetatable(v).name
       local wm = v["WM PA"]
-      if type(wm) ~= "number" then return end
-      local val = data:cur("PA")
-      if val == "" then
-        return
-      end
-      if data.SF.Nahkampf.Linkhand then
-        val = val + 1
-      end
-      for i=1,2 do
-        if data.SF.Nahkampf:getlist("Schildkampf")[i] then
-          val = val + 2
-        end
-      end
-      tex.sprint(-2, val + wm)
-    else
-      local val = v["WM PA"]
-      if type(val) ~= "number" then return end
-      if data.SF.Nahkampf:getlist("Parierwaffen")[2] then
-        val = val + 2
-      elseif data.SF.Nahkampf:getlist("Parierwaffen")[1] then
-        val = val - 1
-      else
-        val = val - 4
-      end
-      common.render_delta(val)
+    if #v < 5 or type(wm) ~= "number" then
+      -- nothing
+    elseif mt_name == "Schild" then
+      tex.sprint(-2, calc_shield_pa(wm))
+    elseif mt_name == "Parierwaffe" and data.SF.Nahkampf.Linkhand then
+      common.render_delta(
+        wm + #data.SF.Nahkampf:getlist("Parierwaffen") * 3 - 4)
     end
   end},
   [7] = {true, render_num},
@@ -358,33 +375,20 @@ function kampfbogen.ausweichen()
     return
   end
   local be = data:cur("BE")
-  if be ~= "" then
-    val = val - be
+  if be == "" then
+    be = 0
   end
-  for i=1,3 do
-    if data.SF.Nahkampf:getlist("Ausweichen")[i] then
-      val = val + 3
-    end
-  end
-  local flink = data.Vorteile.Flink or 0
-  val = val + flink
+  val = val + table.count(data.SF.Nahkampf:getlist("Ausweichen"), true) * 3
   if data.Nachteile.Behaebig then
     val = val - 1
-  end
-  for i,v in ipairs(data.Talente.Koerper) do
-    if #v >= 6 then
-      found, _ = string.find(v.Name, "^Akrobatik")
-      if found ~= nil and v.TaW ~= nil then
-        local x = v.TaW - 11
-        while x > 0 do
+  elseif data.Vorteile.Flink and be < 5 then
           val = val + 1
-          x = x - 3
         end
-        break
+  local akrobatik = table.find(data.Talente.Koerper, "Akrobatik", "Name")
+  if akrobatik ~= nil and #akrobatik >= 6 and akrobatik.TaW ~= "" then
+    val = val + math.max((akrobatik.TaW - 9) // 3, 0)
       end
-    end
-  end
-  tex.sprint(-2, val)
+  tex.sprint(-2, val - be)
 end
 
 function kampfbogen.trefferzonen()

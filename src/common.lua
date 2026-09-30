@@ -154,10 +154,11 @@ end
 
 -- spec = {
 --   name="whatev", rows = 23, cols = 42, col="", baselinestretch=1.35,
---   preamble="", hspace="10pt", fontsize={8,12}
+--   preamble="", hspace="10pt", fontsize={8,12}, delimiter="; "
 -- }
 function common.multiline_content(spec, ...)
   local n_blocks = 0
+  local delimiter = spec.delimiter or "; "
   if spec.cols ~= nil and spec.cols > 1 then
     tex.sprint(string.format([[\multicolumn{%d}{%s}{]], spec.cols, spec.col))
     n_blocks = n_blocks + 1
@@ -200,7 +201,7 @@ function common.multiline_content(spec, ...)
           end
         elseif not (is_table and v.skip) then
           if not first then
-            tex.sprint(seen_empty and [[\newline]] or ", ")
+            tex.sprint(seen_empty and [[\newline]] or delimiter)
           end
           first = (v == "")
           seen_empty = false
@@ -211,17 +212,14 @@ function common.multiline_content(spec, ...)
         end
       end
     elseif values ~= nil then
-      if not first then
-        tex.sprint(", ")
-      end
+      tex.sprint(-2, first and "" or delimiter, values)
       first = (values == "")
-      tex.sprint(-2, values)
     end
   end
   tex.sprint(
     string.rep("}", n_blocks),
-    string.rep([[\\\hline]] .. "\n", spec.rows - 1))
-  tex.sprint([[\\]])
+    string.rep([[\\\hline]] .. "\n", spec.rows - 1),
+    [[\\]])
 end
 
 function common.checkbox(checked)
@@ -490,14 +488,24 @@ function common.schaden.render(tp)
   end
 end
 
+function common.schaden.tp_kk(schwelle, schritt, cur_kk)
+  if schwelle ~= nil and schritt ~= nil and schritt > 0 then
+    if cur_kk == nil then
+      cur_kk = data:cur("KK")
+    end
+    if cur_kk ~= "" then
+      return common.div_trunc(cur_kk - schwelle, schritt)
+    end
+  end
+  return 0
+end
+
 function common.schaden.mod(tp, schwelle, schritt)
   local cur_kk = data:cur("KK")
   if cur_kk == "" then
     return nil
   end
-  if schwelle ~= nil and schritt ~= nil and schritt > 0 then
-    tp.num = tp.num + common.div_trunc(cur_kk - schwelle, schritt)
-  end
+  tp.num = tp.num + common.schaden.tp_kk(schwelle, schritt, cur_kk)
   return tp
 end
 
