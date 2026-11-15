@@ -226,9 +226,8 @@ end}
 nahkampf_render[5]= {true, function(v)
   common.schaden.render(common.schaden.parse(v))
 end}
-for i = 8, 9 do
-  nahkampf_render[i] = {true, common.render_delta}
-end
+nahkampf_render[8] = {true, common.render_delta}
+nahkampf_render[9] = nahkampf_render[8]
 nahkampf_render[10]= {true, function(wm_pa, v)
   local shield_wm_pa = v.shield and v.shield["WM PA"]
   if type(shield_wm_pa) == "number" then
@@ -249,9 +248,8 @@ nahkampf_render[13]= {false, function(v, talent, ebe)
     common.schaden.render(tp)
   end
 end}
-for i=14,15 do
-  nahkampf_render[i] = {true, render_num}
-end
+nahkampf_render[14] = {true, render_num}
+nahkampf_render[15] = nahkampf_render[14]
 
 function kampfbogen.nahkampf()
   kampfwerte(data.Waffen.Nahkampf, nahkampf_render, 2, 15, common.current_page.Nahkampf.Waffen)

@@ -11,24 +11,24 @@ function format.group_thousands(value, sep, group_length)
 	if sep == nil then
 		sep = format.thousands_separator
 	end
-  if group_length == nil then
-    group_length = 3
-  end
-  if sep ~= "" and group_length < #svalue then
-	  local thousands = {}
-	  local i = #svalue % group_length
-	  if i ~= 0 then
-	    table.insert(thousands, svalue:sub(1, i))
-	  end
-	  for i = i + 1, #svalue, group_length do
-	    table.insert(thousands, svalue:sub(i, i + group_length))
-	  end
-	  svalue = table.concat(thousands, sep)
-	 end
-	 if value < 0 then
-	 	svalue = "−" .. svalue
-	 end
-	 return svalue
+	if group_length == nil then
+		group_length = 3
+	end
+	if sep ~= "" and group_length < #svalue then
+		local thousands = {}
+		local i = #svalue % group_length
+		if i ~= 0 then
+			table.insert(thousands, svalue:sub(1, i))
+		end
+		for i = i + 1, #svalue, group_length do
+			table.insert(thousands, svalue:sub(i, i + group_length))
+		end
+		svalue = table.concat(thousands, sep)
+	end
+	if value < 0 then
+		svalue = "−" .. svalue
+	end
+	return svalue
 end
 
 

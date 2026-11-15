@@ -21,23 +21,17 @@ local held_basis = {
   }
 }
 
-function held_basis.top(self)
-  for i,n in ipairs({"Name", "GP", "Rasse", "Kultur", "Profession"}) do
+function held_basis:top()
+  for i,n in ipairs({"Name", "GP", "Rasse", "Kultur"}) do
     local_heading(self.labels[n])
     tex.sprint("&")
-    if i == 5 then
-      tex.sprint([[\multicolumn{3}{l}{]])
-      tex.sprint(-2, data.Held[n])
-      tex.sprint("}")
-    else
-      tex.sprint(-2, data.Held[n])
-    end
-    if i % 2 == 0 then
-      tex.sprint([[\\ \hline]])
-    elseif i < 5 then
-      tex.sprint("&")
-    end
+    tex.sprint(-2, data.Held[n])
+    tex.sprint(i % 2 == 0 and [[\\\hline]] or "&")
   end
+  local_heading(self.labels.Profession)
+  tex.sprint([[&\multicolumn{3}{l}{]])
+  tex.sprint(-2, data.Held.Profession)
+  tex.sprint("}")
 end
 
 function held_basis.links(self)
@@ -109,11 +103,8 @@ local eigenschaften = {
   render_mod = function(val)
     if val == 0 then
       return ""
-    elseif val < 0 then
-      return "−" .. math.abs(val)
-    else
-      return "+" .. val
     end
+    return string.format(val >= 0 and "%+d" or "−%d", math.abs(val))
   end,
 }
 
