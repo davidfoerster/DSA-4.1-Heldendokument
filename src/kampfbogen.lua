@@ -245,6 +245,7 @@ nahkampf_render[13]= {false, function(v, talent, ebe)
   local tp = common.schaden.parse(v.TP)
   tp = common.schaden.mod(tp, v["TP/KK Schwelle"], v["TP/KK Schritt"])
   if tp ~= nil then
+    tp.num = (tp.num or 0) + data.formulae.NahkampfTP:eval(data)
     common.schaden.render(tp)
   end
 end}
@@ -273,6 +274,7 @@ local fernkampf_render = {
   end},
   [4]= {true, function(v)
     local tp = common.schaden.parse(v)
+    tp.num = (tp.num or 0) + data.formulae.FernkampfTP:eval(data)
     common.schaden.render(tp)
   end},
   [15]= {false, function(v, talent, ebe)
@@ -326,8 +328,8 @@ local waffenlos_render = {
   [7]= {false, function(v, talent, ebe) waffenlos_render_atpa("PA", v, talent, 0) end},
   [8]= {false, function(v, talent, ebe) waffenlos_render_atpa("PA", v, talent, ebe) end},
   [9]= {false, function(v, talent, ebe)
-    tp = common.schaden.mod(
-      {dice=1, die=6, num=0}, v["TP/KK Schwelle"], v["TP/KK Schritt"])
+    local tp = {dice=1, die=6, num=data.formulae.WaffenlosTP:eval(data)}
+    tp = common.schaden.mod(tp, v["TP/KK Schwelle"], v["TP/KK Schritt"])
     if tp ~= nil then
       common.schaden.render(tp)
     end

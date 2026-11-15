@@ -71,6 +71,10 @@ local Aenderungen = d.Record:def(
   {"GS", Aenderung, {}},
   {"RS", Aenderung, {}},
   {"BE", Aenderung, {}},
+  {"Ausweichen", Aenderung, {}},
+  {"NahkampfTP", Aenderung, {}},
+  {"WaffenlosTP", Aenderung, {}},
+  {"FernkampfTP", Aenderung, {}},
   {"F", schema.Function, function() end})
 
 local Kampfbogen = d.Record:def({name = "Kampfbogen", description = "Kampfbogen."},
