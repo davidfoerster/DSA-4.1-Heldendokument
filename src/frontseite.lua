@@ -152,14 +152,10 @@ function eigenschaften.links(self)
   tex.sprint([[\\\Xhline{2\arrayrulewidth}\small\mansontt\bfseries]])
   tex.sprint(-2, self.label["GS"])
   tex.sprint("&")
-  local gsmod = data:cur("GS_mod")
-  if gsmod ~= "" then
-    tex.sprint(-2, eigenschaften.render_mod(gsmod))
-  end
+  local gs = data.formulae.GS(data)
+  tex.sprint(-2, self.render_mod(gs.mod or 0))
   tex.sprint([[&&\cellcolor{white}]])
-  if gsmod ~= "" then
-    tex.sprint(-2, 8 + gsmod)
-  end
+  tex.sprint(-2, gs:eval_sparse())
 end
 
 function eigenschaften.rechts(self)
@@ -174,12 +170,14 @@ function eigenschaften.rechts(self)
       tex.sprint([[\\\cline{1-2}]])
     end
     tex.sprint([[\small\bfseries\textmansontt{]])
-    local info = self.label[e]
-    tex.sprint(-2, info[1])
+    local formula = data.formulae[e](data)
+    tex.sprint(-2, self.label[e][1])
     tex.sprint([[} \hspace*{\fill} \tiny ]])
-    tex.sprint(-2, data:formula(e))
+    if formula:is_calculated() then
+      tex.sprint(-2, formula:tostring())
+    end
     tex.sprint([[ \hspace{3pt} & \cellcolor{white}]])
-    tex.sprint(-2, data:cur(e))
+    tex.sprint(-2, formula:eval_sparse(data))
 
     for j=1,4 do
       if i < 5 or j == 1 or (i <= 6 and j == 2) then

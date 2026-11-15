@@ -172,7 +172,11 @@
                 } \\ \Xhline{2\arrayrulewidth}
                 \normalfont\bfseries\scriptsize Summe &
                 \directlua{tex.sprint(-2, data:cur("RS"))} &
-                \directlua{tex.sprint(-2, data:cur("BE_voll"))} \\
+                \directlua{
+                    local be = data.formulae.BE(data)
+                    be.mod = nil
+                    tex.sprint(-2, be:eval_sparse())
+                } \\
                 \Xhline{2\arrayrulewidth}
                 \multicolumn{2}{l|}{
                     \normalfont\scriptsize\bfseries Rüstungsgewöhnung
@@ -208,7 +212,13 @@
                     Flink (+1) / Behäbig (-1)?
                 \end{minipage}
                 & \normalsize $=$ &
-                \normalsize \directlua{kampfbogen.ausweichen()}
+                \normalsize \directlua{\detokenize{
+                    local a = data.formulae.Ausweichen(data)
+                    tex.sprint(-2, a:eval_sparse(data))
+                    if a.mod ~= nil and a.mod ~= 0 then
+                        tex.sprint([[\makebox[0pt][l]{*}]])
+                    end
+                }}
                 \\ \Xcline{1-1}{3\arrayrulewidth} \Xcline{3-3}{3\arrayrulewidth} \Xcline{7-7}{3\arrayrulewidth}
                  & & & \multicolumn{3}{c}{Akrobatik (+$\lfloor(\mathrm{TaW}-9) / 3 \rfloor $)?} &
             \end{tabular}

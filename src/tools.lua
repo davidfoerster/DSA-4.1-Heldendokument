@@ -1,4 +1,3 @@
-
 local standalone = false
 local gendoc = false
 local validate = false
@@ -32,6 +31,7 @@ elseif arg[curarg] ~= nil then
   os.exit(1)
 end
 
+require("stdext")
 local d = require("schemadef")
 local schema = assert(loadfile("schema.lua", "t"))(true)
 
@@ -94,14 +94,23 @@ end
 if validate then
   local res = 0
   local prev_pcount = 0
+  local eigenschaften = {
+    "MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "GS", "eGS",
+    "LE", "AU", "AE", "MR", "KE", "INI", "AT", "PA", "FK", "RS", "BE",
+  }
   local values = assert(loadfile("values.lua", "t"))
   for i = curarg + 1,#arg do
     local data = values(arg[i])
     io.stdout:write(
       string.format(
         "%s AP: %d gesamt, %d eingesetzt, %d Guthaben\n",
-        data.Held.Name, data.AP.Gesamt, data.AP.Eingesetzt,
-        data.AP.Gesamt - data.AP.Eingesetzt))
+        data.Held.Name, data.AP.Gesamt, data.AP.Eingesetzt, data:cur("AP")))
+    for _, k in ipairs(eigenschaften) do
+      local v = data:cur(k)
+      if v ~= "" then
+        io.stdout:write(string.format("%6s: % 3d\n", k, v))
+      end
+    end
   end
   if res == 0 then
     io.stdout:write("all files validated successfully! This input will process the following files:\n---\n")

@@ -281,7 +281,7 @@ local value_line = {
     eGS = "Effektive GS", BE = "BE",
     AP_Gesamt = {"Gesamt", data.AP.Gesamt},
     AP_Eingesetzt = {"Eingesetzt", data.AP.Eingesetzt},
-    AP_Guthaben = {"Guthaben", data:cur("AP")}
+    AP_Guthaben = {"Guthaben", data.formulae.AP:eval(data)}
   }
 }
 

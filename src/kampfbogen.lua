@@ -207,7 +207,7 @@ local function nahkampf_render_atpa(mode, v, talent, ebe)
 
   value = math.max(value, 0)
   value_alt = math.max(value_alt, 0)
-  tex.sprint(-2, value_alt)
+  tex.sprint(-2, string.format("%d", value_alt))
   if value ~= value_alt then
     tex.sprint([[\makebox[0pt][l]{\textsuperscript{\textdagger}}]])
     common.current_page.Nahkampf.SF_extra =
@@ -287,7 +287,7 @@ local fernkampf_render = {
     if talent.Name == "Belagerungswaffen" and data.SF.Fernkampf.Geschuetzmeister then
       fk = fk + 2
     end
-    tex.sprint(-2, fk)
+    tex.sprint(-2, string.format("%d", math.max(fk, 0)))
   end},
 }
 
@@ -317,7 +317,7 @@ local function waffenlos_render_atpa(mode, v, talent, ebe)
     + anzahl_waffenlose_spezialisierungen(v.Name)
     + math.min(common.schaden.tp_kk(v["TP/KK Schwelle"], v["TP/KK Schritt"]), 0)
     - ebe // 2
-  tex.sprint(-2, math.max(atpa_mod(value, wm), 0))
+  tex.sprint(-2, string.format("%d", math.max(atpa_mod(value, wm), 0)))
 end
 
 local waffenlos_render = {
@@ -355,11 +355,11 @@ local schilde_render = {
   [5]= {true, common.render_delta},
   [6]= {false, function(v)
     local mt_name = getmetatable(v).name
-      local wm = v["WM PA"]
+    local wm = v["WM PA"]
     if #v < 5 or type(wm) ~= "number" then
       -- nothing
     elseif mt_name == "Schild" then
-      tex.sprint(-2, calc_shield_pa(wm))
+      tex.sprint(-2, string.format("%d", calc_shield_pa(wm)))
     elseif mt_name == "Parierwaffe" and data.SF.Nahkampf.Linkhand then
       common.render_delta(
         wm + #data.SF.Nahkampf:getlist("Parierwaffen") * 3 - 4)
@@ -400,28 +400,6 @@ function kampfbogen.ruestung(name)
   if value ~= nil then
     tex.sprint(-2, value)
   end
-end
-
-function kampfbogen.ausweichen()
-  local val = data:cur("PA")
-  if val == "" then
-    return
-  end
-  local be = data:cur("BE")
-  if be == "" then
-    be = 0
-  end
-  val = val + table.count(data.SF.Nahkampf:getlist("Ausweichen"), true) * 3
-  if data.Nachteile.Behaebig then
-    val = val - 1
-  elseif data.Vorteile.Flink and be < 5 then
-          val = val + 1
-        end
-  local akrobatik = table.find(data.Talente.Koerper, "Akrobatik", "Name")
-  if akrobatik ~= nil and #akrobatik >= 6 and akrobatik.TaW ~= "" then
-    val = val + math.max((akrobatik.TaW - 9) // 3, 0)
-      end
-  tex.sprint(-2, val - be)
 end
 
 function kampfbogen.trefferzonen()
