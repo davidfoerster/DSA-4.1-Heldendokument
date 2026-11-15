@@ -270,8 +270,17 @@ end
 
 local BasisEig = d.Row:def({name = "BasisEig", description = "Eine Basiseigenschaft mit Modifikator, Startwert und aktuellem Wert."},
   {"Mod", Ganzzahl}, {"Start", Ganzzahl}, {"Aktuell", Ganzzahl})
+
+function BasisEig:current()
+  return self.Aktuell
+end
+
 local AbgeleiteteEig = d.Row:def({name = "AbgeleiteteEig", description = "Eine abgeleitete Eigenschaft mit Modifikator, zugekauften Punkten und permanent verlorenen Punkten."},
   {"Mod", Ganzzahl}, {"Zugekauft", Ganzzahl}, {"Permanent", Ganzzahl})
+
+function AbgeleiteteEig:current()
+  return self[1] + self[2] - self[3]
+end
 
 d:singleton(d.Record, {name = "Eigenschaften", description = "Liste von Basis- und abgeleiteten Eigenschaften"},
   {"MU", BasisEig, {0, 0, 0}},

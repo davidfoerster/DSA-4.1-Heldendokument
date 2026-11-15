@@ -68,8 +68,31 @@ function table:count(x, key)
 end
 
 
+function table:update(src)
+  for k, v in pairs(src) do
+    self[k] = v
+  end
+  return self
+end
+
+
 function table:copy(meta)
   local dest = table.update({}, self)
+  if meta then
+    setmetatable(dest, getmetatable(self))
+  end
+  return dest
+end
+
+
+function table:deepcopy(meta)
+  local dest = {}
+  for k, v in pairs(self) do
+    if type(v) == "table" then
+      v = table.deepcopy(v, meta)
+    end
+    dest[k] = v
+  end
   if meta then
     setmetatable(dest, getmetatable(self))
   end
@@ -86,4 +109,19 @@ function table:copy_keys(source, ...)
     self[key] = source[key]
   end
   return self
+end
+
+
+local table_mt = table.copy(table)
+table_mt.__index = table_mt
+
+
+function table.new(items)
+  if items == nil then
+    items = {}
+  else
+    assert(type(items) == "table")
+  end
+  setmetatable(items, table_mt)
+  return items
 end

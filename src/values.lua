@@ -78,184 +78,234 @@ if values.Talente.SprachenUndSchriften.Muttersprache == nil then
   tex.error("[Talente.SprachenUndSchriften] Muttersprache fehlt")
 end
 
-local getter_map = {
-  calc = {
-    LE = function() return {"KO", "KO", "KK", div=2} end,
-    AU = function() return {"MU", "KO", "GE", div=2} end,
-    AE = function()
-      if data:has_asp() then
-        if data.SF.Magisch.GefaessDerSterne then
-          return {"MU", "IN", "CH", "CH", div=2}
-        else
-          return {"MU", "IN", "CH", div=2}
-        end
-      else
-        return {"MU", "IN", "CH", div=2, disabled=true}
-      end
-    end,
-    MR = function() return {"MU", "KL", "KO", div=5} end,
-    KE = function() return {"KE", hide_formula = true} end,
-    INI = function() return {"MU", "MU", "IN", "GE", div=5} end,
-    AT = function() return {"MU", "GE", "KK", div=5} end,
-    PA = function() return {"IN", "GE", "KK", div=5} end,
-    FK = function() return {"IN", "FF", "KK", div=5} end,
-  },
-}
-
-function getter_map:reg(kind, ...)
-  for i,v in ipairs({...}) do
-    self[v] = kind
-  end
-end
-
-function getter_map:formula(name)
-  local vals = self.calc[name]()
-  if vals.hide_formula then
-    return ""
-  end
-  return string.format("(%s)/%d", table.concat(vals, "+"), vals.div)
-end
-
-getter_map:reg("basic", "MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK")
-getter_map:reg("calculated", "LE", "AU", "AE", "MR", "KE", "INI", "AT", "PA", "FK")
-getter_map:reg("gs_mod", "GS_mod")
-getter_map:reg("gs", "GS")
-getter_map:reg("egs", "eGS")
-getter_map:reg("rs", "RS")
-getter_map:reg("be", "BE")
-getter_map:reg("be_voll", "BE_voll")
-getter_map:reg("ap", "AP")
-
-function getter_map.sparse(val, div)
-  div = div or 1
-  if val == 0 then
-    return ""
-  end
-  return math.round(val / div)
-end
-
-values.sparse = getter_map.sparse
-
-setmetatable(getter_map.calc, {
-  __call = function(self, data, name)
-    local vals = self[name]()
-    if vals.disabled then
-      return ""
+function values.sparse(val, div)
+  if val then
+    val = math.round(val / (div or 1))
+    if val > 0 then
+      return string.format("%d", val)
     end
-    local div = vals.div and vals.div or 1
-    local val = 0
-    for i,v in ipairs(vals) do
-      local x = 0
-      if v == "KE" then
-        if data.eig.KE.Mod == 0 then
-          return ""
-        end
-      else
-        x = data.eig[v][3]
-        if x == 0 then
-          return ""
-        end
-      end
-      val = val + x
-    end
-    val = val / div
-
-    if name == "INI" then
-      val = val + data.eig.INI
-      if data.SF.Nahkampf.Kampfreflexe then
-        val = val + 4
-      end
-      if data.SF.Nahkampf.Kampfgespuer then
-        val = val + 2
-      end
-    else
-      local others = data.eig[name]
-      if others then
-        -- Modifikator, Zugekauft, Permanent
-        val = val + others[1] + others[2] - others[3]
-      end
-    end
-    return getter_map.sparse(val)
   end
-})
+  return ""
+end
 
 function values:has_asp()
   return #self.Vorteile.Magisch > 0
 end
 
-function values:cur(name, div)
-  div = div or 1
-  local kind = getter_map[name]
-  if kind == "basic" then
-    return getter_map.sparse(self.eig[name][3], div)
-  elseif kind == "calculated" then
-    return getter_map.calc(self, name)
-  elseif kind == "gs_mod" then
-    local ge = self:cur("GE")
-    if ge ~= "" then
-      local gsmod = 0
-      for i,v in ipairs({
-        {"Kleinwuechsig", -1},
-        {"Zwergenwuchs", -2},
-        {"Behaebig", -1},
-        {"Lahm", -1},
-      }) do
-        if self.Nachteile[v[1]] then
-          gsmod = gsmod + v[2]
-        end
-      end
-      if self.Vorteile.Flink then
-        gsmod = gsmod + self.Vorteile.Flink
-      end
-      if ge < 10 then
-        gsmod = gsmod - 1
-      elseif ge > 15 then
-        gsmod = gsmod + 1
-      end
-      return gsmod
-    else
-      return ""
-    end
-  elseif kind == "gs" then
-    local gsmod = self:cur("GS_mod")
-    if gsmod == "" then
-      return ""
-    end
-    return 8 + gsmod
-  elseif kind == "egs" then
-    local gs = self:cur("GS")
-    local be = self:cur("BE")
-    if type(gs) == "number" and type(be) == "number" then
-      gs = gs - be
-    end
-    return gs
-  elseif kind == "rs" or kind == "be" or kind == "be_voll" then
-    local rs, be = self:gesamtRuestung(self.Waffen.Ruestung)
-    if kind == "rs" then
-      if rs == nil then return "" else return rs end
-    end
-    if kind == "be_voll" or be == nil then
-      if be == nil then return "" else return be end
-    end
-    local rg = self.SF.Nahkampf:getlist("Ruestungsgewoehnung")
-    if rg[3] then
-      be = be - 2
-    elseif rg[1] then
-      be = be - 1
-    end
-    if be < 0 then
-      be = 0
-    end
-    return be
-  elseif kind == "ap" then
-    if type(self.AP.Gesamt) == "number" and type(self.AP.Eingesetzt) == "number" then
-      return self.AP.Gesamt - self.AP.Eingesetzt
-    else
-      return ""
-    end
+local function formula_eigenschaft_callback(self, data)
+  local val = data.eig[self.name]:current()
+  if #self == 0 then
+    self[1] = val
   else
-    tex.error("queried unknown value: " .. name)
+    self.mod = (self.mod or 0) + val
   end
+end
+
+local formulae = {
+  LE = {"KO", "KO", "KK", div=2, callback=formula_eigenschaft_callback},
+  AU = {"MU", "KO", "GE", div=2, callback=formula_eigenschaft_callback},
+  AE = {"MU", "IN", "CH", div=2},
+  KE = {},
+  MR = {"MU", "KL", "KO", div=5, callback=formula_eigenschaft_callback},
+  INI = {"MU", "MU", "IN", "GE", div=5},
+  AT = {"MU", "GE", "KK", div=5},
+  PA = {"IN", "GE", "KK", div=5},
+  FK = {"IN", "FF", "KK", div=5},
+  GS = {
+    8,
+    nachteile={
+      Kleinwuechsig = 1,
+      Zwergenwuchs = 2,
+      Behaebig = 1,
+      Lahm = 1,
+    }
+  },
+  eGS = {"GS", "-BE"},
+  RS = {},
+  BE = {},
+  AP = {},
+  Ausweichen = {"PA"},
+  NahkampfTP = {},
+  WaffenlosTP = {},
+  FernkampfTP = {},
+}
+
+values.formulae = formulae
+local formula_mt = table.copy(table)
+formula_mt.__index = formula_mt
+
+function formula_mt:__call(data)
+  if self.callback == nil then
+    return self
+  end
+  local formula = self:copy(true)
+  formula.callback = nil
+  self.callback(formula, data)
+  if #formula == 0 then
+    formula.disabled = true
+  end
+  return formula
+end
+
+function formula_mt:eval(data)
+  if not self.disabled then
+    local formula = self(data)
+    if not formula.disabled then
+      local val = 0
+      for _, x in ipairs(formula) do
+        if type(x) == "string" then
+          local negative = x:match("^%-")
+          local name = negative and x:sub(2) or x
+          x = data.formulae[name]:eval(data)
+          if negative then
+            x = -x
+          end
+        end
+        val = val + x
+      end
+      val = val * (formula.mul or 1) / (formula.div or 1) + (formula.mod or 0)
+      return math.round(val)
+    end
+  end
+end
+
+function formula_mt:eval_sparse(data, div)
+  return values.sparse(self:eval(data), div)
+end
+
+function formula_mt:is_calculated()
+  return #self > 1 or self.div ~= nil or self.mul ~= nil or self.mod ~= nil
+end
+
+function formula_mt:tostring(data)
+  if not self:is_calculated() then
+    tex.error("requested formula of something not calculated: " .. self.name)
+  end
+  local formula = self(data)
+  if #formula == 0 then
+    return ""
+  end
+  if formula == self then
+    formula = formula:copy()
+  end
+  for i, v in ipairs(formula) do
+    if type(v) ~= "string" then
+      formula[i] = string.format(i > 0 and "%+d" or "%d", v)
+    elseif i > 1 and not v:match("^%-") then
+      formula[i] = "+" .. v
+    end
+  end
+  local s = table.concat(formula):gsub("%-", "−")
+  -- TODO: handle formula.mul?
+  if formula.div ~= nil and formula.div ~= 1 then
+    s = string.format(#formula > 1 and "(%s)÷%d" or "%s÷%d", s, formula.div)
+  end
+  return s
+end
+
+for name, _ in pairs(values.eig.defs) do
+  if not formulae[name] then
+    formulae[name] = {callback=formula_eigenschaft_callback}
+  end
+end
+
+for name, eig in pairs(formulae) do
+  eig.name = name
+  setmetatable(eig, formula_mt)
+end
+
+function formulae.AE:callback(data)
+  formula_eigenschaft_callback(self, data)
+  self.disabled = self.disabled or not data:has_asp()
+  if data.SF.Magisch.GefaessDerSterne then
+    self:insert("CH")
+  end
+end
+
+function formulae.KE:callback(data)
+  formula_eigenschaft_callback(self, data)
+  self.disabled = self.disabled or data.eig[self.name].Mod == 0
+end
+
+function formulae.INI:callback(data)
+  self.mod =
+    (self.mod or 0) +
+    (data.SF.Nahkampf.Kampfreflexe and 4 or 0) +
+    (data.SF.Nahkampf.Kampfgespuer and 2 or 0)
+end
+
+function formulae.GS:callback(data)
+  local ge = data.eig.GE.Aktuell
+  if ge == 0 then
+    self[1] = nil
+    self.mod = 0
+  else
+    local mod = self.mod or 0
+    if ge < 10 then
+      mod = mod - 1
+    elseif ge > 15 then
+      mod = mod + 1
+    end
+    for name, value in pairs(self.nachteile) do
+      if data.Nachteile[name] then
+        mod = mod - value
+      end
+    end
+    if not data.Nachteile.Behaebig then
+      mod = mod + (data.Vorteile.Flink or 0)
+    end
+    self.mod = mod
+  end
+end
+
+function formulae.RS:callback(data)
+  local rs = data:gesamtRuestung(data.Waffen.Ruestung)
+  if rs ~= nil then
+    self:insert(rs)
+  end
+end
+
+function formulae.BE:callback(data)
+  local _, be = data:gesamtRuestung(data.Waffen.Ruestung)
+  if be ~= nil then
+    self:insert(be)
+    local rg = data.SF.Nahkampf:getlist("Ruestungsgewoehnung")
+    if rg[1] then
+      self.mod = (self.mod or 0) + (rg[3] and -2 or -1)
+    end
+  end
+end
+
+function formulae.AP:callback(data)
+  local gesamt = data.AP.Gesamt
+  local eingesetzt = data.AP.Eingesetzt
+  if type(gesamt) == "number" and type(eingesetzt) == "number" then
+    self:insert(gesamt - eingesetzt)
+  end
+end
+
+function formulae.Ausweichen:callback(data)
+  local be = data.formulae.BE:eval(data) or 0
+  local val = table.count(data.SF.Nahkampf:getlist("Ausweichen"), true) * 3
+  if data.Nachteile.Behaebig then
+    val = val - 1
+  elseif data.Vorteile.Flink and be < 5 then
+    val = val + 1
+  end
+  local a = table.find(data.Talente.Koerper, "Akrobatik", "Name")
+  if a ~= nil and #a >= 6 and a.TaW ~= "" then
+    val = val + math.max((a.TaW - 9) // 3, 0)
+  end
+  self:insert(val)
+  self:insert(-be)
+end
+
+function values:cur(name, div)
+  local formula = self.formulae[name]
+  if formula == nil then
+    tex.error("queried unknown value: " .. tostring(name))
+  end
+  return formula:eval_sparse(self, div)
 end
 
 function values.PA(talent)
@@ -267,11 +317,12 @@ function values.PA(talent)
 end
 
 function values:formula(name)
-  local kind = getter_map[name]
-  if kind ~= "calculated" then
-    tex.error("requested formula of something not calculated: " .. name)
+  local formula = self.formulae[name]
+  if formula == nil then
+    tex.error("queried unknown value: " .. tostring(name))
   end
-  return getter_map:formula(name)
+  return formula:tostring(self)
+end
 end
 
 local function merkmal_mod_from(merkmal, merkmale, delta)
