@@ -205,10 +205,14 @@ function common.multiline_content(spec, ...)
           end
           first = (v == "")
           seen_empty = false
-          if (not is_table) and getmetatable(container) ~= values.inner then
-            tex.sprint(-2, container.label or container.name, " ")
+          if container.sprint then
+            container:sprint()
+          else
+            if (not is_table) and getmetatable(container) ~= values.inner then
+              tex.sprint(-2, container.label or container.name, " ")
+            end
+            tex.sprint(-2, tostring(v))
           end
-          tex.sprint(-2, tostring(v))
         end
       end
     elseif values ~= nil then
@@ -317,7 +321,7 @@ function value_line.render(self, items, hspace, v_len, value_fmts)
     if fmt == nil then
       value = tostring(value)
     elseif type(fmt) == "string" then
-      value = string.format(fmt, value)
+      value = fmt:format(value)
     else
       value = fmt(value)
     end

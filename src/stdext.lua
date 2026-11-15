@@ -66,3 +66,24 @@ function table:count(x, key)
   end
   return count
 end
+
+
+function table:copy(meta)
+  local dest = table.update({}, self)
+  if meta then
+    setmetatable(dest, getmetatable(self))
+  end
+  return dest
+end
+
+
+function table:copy_keys(source, ...)
+  local keys = ...
+  if type(keys) ~= "table" then
+    keys = {...}
+  end
+  for _, key in ipairs(keys) do
+    self[key] = source[key]
+  end
+  return self
+end

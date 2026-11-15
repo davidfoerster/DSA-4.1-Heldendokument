@@ -6,9 +6,12 @@ local skt = require("skt")
 local input = ...
 
 if input ~= nil then
+  local env =
+    table.copy_keys(
+      table.copy(schema), _G, "assert", "math", "table")
   local f = function() tex.error(input .. " brauchte zu lange zum Laden!") end
   debug.sethook(f, "", 1e6)
-  local f, errmsg = loadfile(input, "t", schema)
+  local f, errmsg = loadfile(input, "t", env)
   if f == nil then
     tex.error(errmsg)
   end
