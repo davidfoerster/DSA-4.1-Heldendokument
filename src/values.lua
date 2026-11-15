@@ -53,6 +53,9 @@ local values = {
   Mirakel = {},
   Magie = {},
   Ereignisse = {},
+  stored_changes = table.new{
+    keys={"Vorteile", "Nachteile", "Talente", "SF", "formulae"}
+  },
 }
 
 values.Vorteile.Magisch = schema.Vorteile.Magisch:instance()
@@ -323,6 +326,37 @@ function values:formula(name)
   end
   return formula:tostring(self)
 end
+
+function values:push_changeset(changeset)
+  local old = {}
+  for name, itemdef in pairs(getmetatable(changeset).defs) do
+    local value = changeset[name]
+    if itemdef[1].name == "Function" then
+      if value ~= itemdef[2] then
+        for _, k in ipairs(self.stored_changes.keys) do
+          if old[k] == nil then
+            old[k] = self[k]
+            self[k] = table.deepcopy(self[k], true)
+          end
+        end
+        value(self)
+      end
+    elseif value.mod ~= 0 or value.mul ~= 1 or value.div ~= 1 then
+      if old.formulae == nil then
+        old.formulae = self.formulae
+        self.formulae = table.deepcopy(self.formulae, true)
+      end
+      local f = self.formulae[name]
+      f.mod = (f.mod or 0) + value.mod
+      f.mul = (f.mul or 1) * value.mul
+      f.div = (f.div or 1) * value.div
+    end
+  end
+  self.stored_changes:insert(old)
+end
+
+function values:pop_changeset()
+  table.update(self, self.stored_changes:remove())
 end
 
 local function merkmal_mod_from(merkmal, merkmale, delta)

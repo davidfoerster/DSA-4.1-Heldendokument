@@ -111,6 +111,21 @@ if validate then
         io.stdout:write(string.format("%6s: % 3d\n", k, v))
       end
     end
+    for i, sheet in ipairs(data.Layout) do
+      if getmetatable(sheet).name == "Kampfbogen" then
+        local name = sheet.Name
+        if name == "" then name = "Kampfbogen" end
+        io.stdout:write(string.format("[%d]", i), " ", name, ":\n")
+        data:push_changeset(sheet.Aenderungen)
+        for _, k in ipairs(eigenschaften) do
+          local v = data:cur(k)
+          if v ~= "" then
+            io.stdout:write(string.format("%6s: % 3d\n", k, v))
+          end
+        end
+        data:pop_changeset()
+      end
+    end
   end
   if res == 0 then
     io.stdout:write("all files validated successfully! This input will process the following files:\n---\n")

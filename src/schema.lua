@@ -6,6 +6,7 @@ local schema = d(gendoc)
 local OptNum = schema.OptNum
 local String = schema.String
 local Multiline = schema.Multiline
+local Ganzzahl = d.Primitive:def({name = "Ganzzahl", description = "Eine Zahl in Dezimalschreibweise."}, "number", false, 0)
 
 local Zeilen = d.Primitive:def({name = "Zeilen", description = "Anzahl Zeilen in einem Feld oder einer Tabelle"}, "number", false, 0, 0)
 
@@ -30,6 +31,48 @@ function Talentliste:documentation(printer)
   printer:p("Sonderfertigkeiten & Talente. Der Inhalt dieses Werts definiert die Reihenfolge der Untergruppen und die Anzahl Zeilen jeder Untergruppe.")
 end
 
+local Aenderung = d.Record:def(
+  {name = "Aenderung", description = "einzelne Kampfbogenänderung"},
+  {"mod", Ganzzahl, 0},
+  {"mul", Ganzzahl, 1},
+  {"div", Ganzzahl, 1})
+getmetatable(Aenderung).__call = function(self, value)
+  if type(value) == "number" then
+    value = {mod=value}
+  end
+  return d.Record.construct_instance(self, value)
+end
+
+local Aenderungen = d.Record:def(
+  {name = "Aenderungen", description = "Änderungen an der Berechnung der Werte auf dem Kampfbogen"},
+  {"MU", Aenderung, {}},
+  {"KL", Aenderung, {}},
+  {"IN", Aenderung, {}},
+  {"CH", Aenderung, {}},
+  {"FF", Aenderung, {}},
+  {"GE", Aenderung, {}},
+  {"KO", Aenderung, {}},
+  {"KK", Aenderung, {}},
+  {"LE", Aenderung, {}},
+  {"AU", Aenderung, {}},
+  {"AE", Aenderung, {}},
+  {"MR", Aenderung, {}},
+  {"KE", Aenderung, {}},
+  {"INI", Aenderung, {}},
+  {"LE", Aenderung, {}},
+  {"AU", Aenderung, {}},
+  {"AE", Aenderung, {}},
+  {"KE", Aenderung, {}},
+  {"MR", Aenderung, {}},
+  {"INI", Aenderung, {}},
+  {"AT", Aenderung, {}},
+  {"PA", Aenderung, {}},
+  {"FK", Aenderung, {}},
+  {"GS", Aenderung, {}},
+  {"RS", Aenderung, {}},
+  {"BE", Aenderung, {}},
+  {"F", schema.Function, function() end})
+
 local Kampfbogen = d.Record:def({name = "Kampfbogen", description = "Kampfbogen."},
   {"Nahkampf", d.Record:def({name = "NahkampfWaffenUndSF", description = "Zeilen für Nahkampfwaffen und -SF."},
     {"Waffen", Zeilen, 5},
@@ -41,7 +84,9 @@ local Kampfbogen = d.Record:def({name = "Kampfbogen", description = "Kampfbogen.
     {"SF", Zeilen, 3}), {}},
   {"Schilde", Zeilen, 2},
   {"Ruestung", Zeilen, 6},
-  {"Regenbogen", schema.Boolean, false})
+  {"Regenbogen", schema.Boolean, false},
+  {"Name", schema.String, ""},
+  {"Aenderungen", Aenderungen, {}})
 
 local Ausruestungsbogen = d.Record:def({name = "Ausruestungsbogen", description = "Ausrüstungsbogen."},
   {"Kleidung", Zeilen, 5},
@@ -234,8 +279,6 @@ function schema.Nachteile.example(printer)
   "Impulsiv", "Zwergenwuchs", UnfaehigkeitFuerTalent {"Schwimmen"}
 }]])
 end
-
-local Ganzzahl = d.Primitive:def({name = "Ganzzahl", description = "Eine Zahl in Dezimalschreibweise."}, "number", false, 0)
 
 local GPjeStufe = d.Primitive:def({name="GPjeStufe", description="GP pro Stufe in der schlechten Eigenschaft (positiv). Wird verwendet, um die Kosten von Senkungen zu berechnen."}, "number", false, 1, 0.5, 2)
 

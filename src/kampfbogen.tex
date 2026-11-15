@@ -1,8 +1,8 @@
-
+\directlua{data:push_changeset(common.current_page.Aenderungen)}
 \begin{dsaCharacterSheet}
 
 \renewcommand{\arraystretch}{1}
- \setlength{\tabcolsep}{1pt}
+\setlength{\tabcolsep}{1pt}
 
 \vspace*{-13pt}
 \begin{dsaSheetBox}[\textwidth]
@@ -10,7 +10,14 @@
 \end{dsaSheetBox}
 
 \vspace{-16pt}
-\dsaHeading{Waffen \& Kampfwerte}
+\dsaHeading{
+    Waffen \& Kampfwerte%
+    \directlua{\detokenize{
+        if common.current_page.Name ~= "" then
+            tex.sprint(-2, ": ", common.current_page.Name)
+        end
+    }}
+}
 \vspace{-8pt}
 
 \renewcommand{\arraystretch}{1}
@@ -280,3 +287,4 @@
 \end{dsaSheetBox}
 
 \end{dsaCharacterSheet}
+\directlua{data:pop_changeset()}
