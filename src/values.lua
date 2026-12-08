@@ -1299,4 +1299,8 @@ for _, e in ipairs(schema.Ereignisse:instance()) do
   table.insert(values.Ereignisse, event)
 end
 
+for _, sf in pairs(values.SF) do
+  sf:sort({})
+end
+
 return values

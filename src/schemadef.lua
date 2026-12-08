@@ -1102,6 +1102,40 @@ function d.Multivalue:getlist(key)
   return v == nil and {} or v
 end
 
+function d.Multivalue:sort(keys)
+  local keyfunc
+  if type(keys) == "string" then
+    keys = {keys}
+  end
+  if type(keys) == "table" then
+    if #keys == 0 then
+      keys = {"label", "name"}
+    end
+    function keyfunc(x)
+      if type(x) == "table" then
+        local mt = getmetatable(x)
+        for _, k in ipairs(keys) do
+          local v = mt[k]
+          if v ~= nil then
+            return v
+          end
+        end
+      end
+      return x
+    end
+  else
+    keyfunc = keys
+  end
+
+  local comp = nil
+  if keyfunc ~= nil then
+    function comp(a, b)
+      return keyfunc(a:get()) < keyfunc(b:get())
+    end
+  end
+  table.sort(self.value, comp)
+end
+
 function d.Multivalue:proto_param_values(printer)
   io.write("<tr><th>known</th><td>")
   local first = true
