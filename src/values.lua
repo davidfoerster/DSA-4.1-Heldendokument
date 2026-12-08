@@ -339,7 +339,10 @@ function values:push_changeset(changeset)
             self[k] = table.deepcopy(self[k], true)
           end
         end
-        value(self)
+        local msg = value(self)
+        if msg ~= nil then
+          tex.error(msg)
+        end
       end
     elseif value.mod ~= 0 or value.mul ~= 1 or value.div ~= 1 then
       if old.formulae == nil then
